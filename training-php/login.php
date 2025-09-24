@@ -7,6 +7,9 @@ error_reporting(E_ALL);
 // Start session
 session_start();
 
+// CSRF helper (đảm bảo file này tồn tại: training-php/models/Csrf.php)
+require_once __DIR__ . '/models/Csrf.php';
+
 // Đảm bảo các file tồn tại trong training-php/models/
 require_once __DIR__ . '/models/UserModel.php';
 require_once __DIR__ . '/models/RedisService.php';
@@ -14,6 +17,12 @@ require_once __DIR__ . '/models/RedisService.php';
 $userModel = new UserModel();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
+    // ✅ Kiểm tra CSRF token
+    if (!Csrf::verify($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('Invalid CSRF token');
+    }
+
     $username = trim($_POST['username'] ?? '');
     $password = trim($_POST['password'] ?? '');
 
@@ -23,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
     if ($user) {
         // Login thành công
         $_SESSION['id'] = $user[0]['id'] ?? null;
+        $_SESSION['username'] = $username;                // <-- quan trọng để logout xóa Redis đúng key
         $_SESSION['message'] = 'Login successful';
 
         // ✅ Lưu vào Redis
@@ -58,6 +68,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
 <head>
     <title>User form</title>
     <?php include 'views/meta.php'; ?>
+    <!-- cung cấp CSRF token cho AJAX nếu cần -->
+    <meta name="csrf-token" content="<?= htmlspecialchars(Csrf::generate(), ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body>
 <?php include 'views/header.php'; ?>
@@ -75,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
 
             <div style="padding-top:30px" class="panel-body">
                 <form method="post" class="form-horizontal" role="form">
+                    <?= Csrf::inputField(); ?> <!-- <-- CHÈN CSRF TOKEN Ở ĐÂY -->
 
                     <div class="margin-bottom-25 input-group">
                         <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
