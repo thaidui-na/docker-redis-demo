@@ -4,10 +4,10 @@ session_start();
 require_once 'models/RedisService.php';
 
 // Xoá session trong Redis (server)
-if (isset($_SESSION['id'])) {
+if (isset($_SESSION['username'])) {
     try {
         $redis = new RedisService();
-        $key = "session:" . ($_SESSION['username'] ?? $_SESSION['id']);
+        $key = "session:" . $_SESSION['username'];  // đảm bảo cùng định dạng khi login
         $redis->del($key);
     } catch (Exception $e) {
         error_log("Redis logout error: " . $e->getMessage());

@@ -18,4 +18,8 @@ class RedisService {
         $raw = $this->redis->get($key);
         return $raw ? json_decode($raw, true) : null;
     }
+    // ✅ Thêm hàm xóa key
+    public function del(string $key): void {
+        $this->redis->del($key);
+}
 }
